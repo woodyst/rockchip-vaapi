@@ -320,10 +320,15 @@ static VAStatus rk_QueryConfigAttributes(VADriverContextP ctx,
     RKDriver *d = drv_from_ctx(ctx);
     RKConfig *c = config_by_id(d, id);
     if (!c) return VA_STATUS_ERROR_INVALID_CONFIG;
-    (void)attribs;
+
     *profile = c->profile;
     *entrypoint = c->entrypoint;
-    *n = 0;
+
+    if (attribs && *n > 0) {
+        attribs[0].type  = VAConfigAttribRTFormat;
+        attribs[0].value = VA_RT_FORMAT_YUV420 | VA_RT_FORMAT_YUV420_10;
+    }
+    *n = 1;
     return VA_STATUS_SUCCESS;
 }
 
@@ -1445,7 +1450,7 @@ static VAStatus rk_QuerySurfaceAttrs(VADriverContextP ctx, VAConfigID config,
         config, attrib_list ? "provided" : "NULL (query count)");
 
     /* Firefox calls this twice: first with NULL to get count, then with buffer */
-    const unsigned int n = 4;
+    const unsigned int n = 5;
     if (!attrib_list) {
         *num_attribs = n;
         return VA_STATUS_SUCCESS;
@@ -1480,6 +1485,11 @@ static VAStatus rk_QuerySurfaceAttrs(VADriverContextP ctx, VAConfigID config,
     attrib_list[3].flags             = VA_SURFACE_ATTRIB_GETTABLE;
     attrib_list[3].value.type        = VAGenericValueTypeInteger;
     attrib_list[3].value.value.i     = 7680;
+
+    attrib_list[4].type              = VASurfaceAttribMaxHeight;
+    attrib_list[4].flags             = VA_SURFACE_ATTRIB_GETTABLE;
+    attrib_list[4].value.type        = VAGenericValueTypeInteger;
+    attrib_list[4].value.value.i     = 4320;
 
     *num_attribs = n;
     LOG("QuerySurfaceAttributes: returned %u attribs (NV12, P010, DRM_PRIME_2)", n);
